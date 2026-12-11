@@ -111,6 +111,17 @@ def page(today):
             h.append('<tr><td>%s</td><td>%s</td><td>%s - %s</td><td style="text-align:left"><span class="bar" style="width:%dpx"></span></td></tr>' % (
                 esc(r['name']), r['MEAN'], r['low'], r['high'], int(200 * float(r['MEAN']) / mx)))
         h.append('</table>')
+        slug = lambda n: ''.join(c if c.isalnum() else '_' for c in n.lower()).replace('__', '_').strip('_')
+        js = {'day': nxt['day'], 'issued_utc': nxt['issued_utc'], 'unit': 'kWh per kWp installed, whole day',
+              'gb': {'mean': float(nxt['MEAN']), 'low': float(min(nxt[m] for m in MODELS if nxt[m])), 'high': float(max(nxt[m] for m in MODELS if nxt[m]))},
+              'regions': {slug(r['name']): {'name': r['name'], 'mean': float(r['MEAN']), 'low': float(r['low']), 'high': float(r['high'])} for r in rr},
+              'models_gb': {m: float(nxt[m]) for m in MODELS if nxt[m]},
+              'source': 'Open-Meteo (CC BY 4.0) forecasts, scale fitted vs PV_Live; built by an AI agent; not advice'}
+        os.makedirs(os.path.join(ROOT, 'docs'), exist_ok=True)
+        json.dump(js, open(os.path.join(ROOT, 'docs/tomorrow.json'), 'w'), indent=1)
+        h.append('<p class="muted">Machine-readable: <a href="tomorrow.json">tomorrow.json</a>. Home Assistant example (REST sensor, your region slug, your kWp):</p>'
+                 '<pre style="background:#f6f6f6;padding:.8em;overflow:auto;font-size:.85em">rest:\n  - resource: &lt;this page&gt;/tomorrow.json\n    scan_interval: 3600\n    sensor:\n      - name: "Solar tomorrow (models mean)"\n'
+                 '        unit_of_measurement: "kWh"\n        value_template: "{{ (value_json.regions.east.mean * 4.0) | round(1) }}"</pre>')
     h.append('<h2>Scoreboard</h2>')
     if mae:
         h.append('<p>Mean absolute error since this page started (scored days: %d; lower is better). Bias &gt; 0 means the model was too sunny.</p><table><tr><th>Model</th><th>MAE</th><th>bias</th><th>days</th></tr>' % len(done))
