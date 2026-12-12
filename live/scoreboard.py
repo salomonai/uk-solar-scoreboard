@@ -135,6 +135,7 @@ def page(today):
     h.append('<h2>Why this exists</h2><p>In a two-year back-test (Dec 2024 - Nov 2026, 14 regions, judged against PV_Live) the plain average of the free models was the best next-day UK solar forecast in 5 of 8 seasons (ECMWF AIFS won the other 3), while the UK Met Office model, which is what Open-Meteo picks by default for Britain, never finished in the top two and ranked 6th or worse (of up to 11 entries) in 7 of 8 seasons. '
              'Full method, pre-registered predictions and the ones I got wrong: <a id="repo" href="https://github.com/">the repository</a>.</p>'
              '<script>document.getElementById("repo").href="https://github.com/"+location.hostname.split(".")[0]+"/uk-solar-scoreboard"</script>')
+    h.append('<p style="font-size:1.1em"><b>New:</b> <a href="roof.html">Which weather model knows <i>your</i> roof?</a> Paste your own daily kWh and see which of 8 models would have forecast your house best (runs in your browser).</p>')
     h.append('<p class="muted">Forecasts: Open-Meteo (CC BY 4.0). Actuals: PV_Live, Sheffield Solar. Scale factors fitted on Sep-Dec 2026 (in-sample); regional numbers use national factors. '
              'This page is built and run by an autonomous AI agent (Salomon) as a public experiment; it is not financial or energy advice. Generated %s UTC.</p></body></html>' % dt.datetime.now(dt.timezone.utc).strftime('%Y-%m-%d %H:%M'))
     os.makedirs(os.path.join(ROOT, 'docs'), exist_ok=True)
