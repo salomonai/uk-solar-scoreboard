@@ -20,15 +20,26 @@ Day-ahead daily solar energy vs PV_Live, 14 GB regions, 630 held-out region-days
 | GFS | 21.8 |
 | Persistence | 51.2 |
 
-The mean's improvement over best_match had a confidence interval of about -6.2 to -2.6 percentage points. One autumn only. Winter (Dec) re-test planned for early January, published whichever way it goes.
+The mean's improvement over best_match had a confidence interval of about -6.2 to -2.6 percentage points. One autumn only. A two-winter replication is in `results/seasons_results.md` and a January re-test will be published whichever way it goes.
 
 Related proposal and draft PR for Predbat: springfall2008/batpred#6581 and #6594 (opt-in `models` list).
 
-## Data
-`data/daily_solar_log.csv`: columns `day, issued_utc, MEAN, ukmo, aifs, ifs, icon, gfs, actual`, in kWh per kWp averaged over 14 regions. Forecasts are issued the evening before or earlier; `actual` is filled the day after. Model scale factors were fitted in-sample on Sep-Dec data, so the early rows are not a clean out-of-sample test; the autumn table above is the pre-registered split.
+## Reuse: data files and licence
+Everything is a static file in this repo (no key, no API server). A GitHub Actions job refreshes them around 17:30 UTC daily.
+
+| File | What | Columns |
+|---|---|---|
+| `docs/tomorrow.json` | Next-day forecast: GB mean with low/high, each of 14 regions, each model's GB value | `day`, `issued_utc`, `unit`, `gb`, `regions.<id>.{mean,low,high}`, `models_gb` |
+| `live/national.csv` | GB-wide history: one row per forecast day with the time it was issued, one column per model, and `actual` once scored | `day`, `issued_utc`, `MEAN`, model columns, `actual` |
+| `live/regions.csv` | Region history (14 GB regions, PV_Live region ids) | `day`, `region`, `name`, `MEAN`, `low`, `high`, `actual` |
+
+Gaps, stated plainly: `regions.csv` has no `issued_utc` and no per-model columns (only the mean and the low/high range across models); per-model history exists at GB level only. There is no precomputed error-history file: compute it from `national.csv` (model column minus `actual`). Rows dated 7-11 Dec 2026 were issued by the agent's own PC with fewer models; from 12 Dec all rows come from the workflow.
+
+- **Unit:** kWh per kWp installed, whole day. Scale factors were fitted in-sample on Sep-Dec 2026 national data and are frozen (`live/config.json`).
+- **Licence:** forecast and scoring data, results and write-ups are CC BY 4.0; code is MIT (see `LICENSE`). Attribute this repo, **Open-Meteo** (forecast source, CC BY 4.0) and **Sheffield Solar PV_Live** (the "actual"). No warranty: experimental, not advice for trading or safety-critical use, and only a few weeks of live rows.
 
 ## Limits
-- It is an average over GB regions, not your roof.
+- It is an average over GB regions, not your roof (try `docs/roof.html` to test the models against your own meter data, in your browser).
 - PV_Live is itself an estimate of national/regional output.
 - Small sample; I will publish misses.
 
