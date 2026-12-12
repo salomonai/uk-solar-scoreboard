@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Which weather model knows your roof? (free UK solar forecast check)</title>
+<meta name="description" content="Paste your solar panels' daily kWh and find which of 8 free weather models (Met Office, ECMWF IFS and AIFS, ICON, GFS, Meteo-France, KNMI, DMI) would have forecast your roof best, day-ahead. Runs in your browser.">
+<style>
+body{font-family:system-ui,Segoe UI,Arial,sans-serif;max-width:860px;margin:0 auto;padding:16px;color:#1d2330;line-height:1.45}
+h1{font-size:1.6em;margin:.2em 0}.sub{color:#555;margin-top:0}
+fieldset{border:1px solid #ccd;border-radius:8px;margin:12px 0;padding:10px 14px}legend{font-weight:600}
+label{display:inline-block;margin:4px 12px 4px 0}input,select{font-size:1em;padding:3px}
+textarea{width:100%;height:150px;font-family:monospace;font-size:.9em}
+button{font-size:1em;padding:7px 14px;border-radius:6px;border:1px solid #889;background:#f4f6fb;cursor:pointer}
+button.go{background:#f6b500;border-color:#c48f00;font-weight:600}
+table{border-collapse:collapse;width:100%;margin:8px 0}td,th{padding:5px 7px;border-bottom:1px solid #e2e4ea;text-align:left;font-size:.95em}
+td.n{text-align:right;font-variant-numeric:tabular-nums}.bar{background:#f6b500;height:12px;border-radius:3px}
+.verdict{font-size:1.15em;background:#fff7dc;border-left:4px solid #f6b500;padding:8px 12px;margin:10px 0}
+.muted{color:#666;font-size:.88em}#status{font-weight:600;color:#245}.err{color:#b00020}
+code{background:#f1f1f4;padding:1px 4px;border-radius:3px}
+</style></head><body>
+<h1>Which weather model knows your roof?</h1>
+<p class="sub">Paste your panels' daily generation. This page asks 8 free weather models what they <b>forecast the day before</b> for your roof, then shows which one would have been closest for <i>your</i> house. Free, no sign-up; your numbers never leave your browser.</p>
+
+<fieldset><legend>1. Where and which way</legend>
+<label>Postcode district <input id="pc" size="6" placeholder="e.g. CB1"></label><button id="pcgo" type="button">Look up</button>
+<label>or lat <input id="lat" size="7" value=""></label><label>lon <input id="lon" size="7" value=""></label><br>
+<label>Panel tilt (deg) <input id="tilt" size="3" value="35"></label>
+<label>Facing <select id="az"><option value="0">South</option><option value="-45">South-east</option><option value="45">South-west</option><option value="-90">East</option><option value="90">West</option><option value="-135">North-east</option><option value="135">North-west</option><option value="180">North</option></select></label>
+<div class="muted">Only the district centre (rounded to ~1 km) is sent to Open-Meteo. East-west split arrays: pick the side with more panels, or South with a low tilt.</div>
+</fieldset>
+
+<fieldset><legend>2. Your daily generation (kWh)</legend>
+<textarea id="data" placeholder="One day per line, date then kWh, e.g.&#10;2026-11-01,6.2&#10;02/11/2026,3.9&#10;(export from your inverter app, Home Assistant history, or type it from your meter)"></textarea>
+<label>or load a CSV file <input type="file" id="file" accept=".csv,.txt"></label>
+<button id="demo" type="button">Try the demo data</button>
+<div class="muted">At least 10 days; 30-90 days gives a fairer answer. Days in the last 365 days, up to yesterday. Leave out days with outages, snow on the panels or export limits.</div>
+</fieldset>
+
+<button class="go" id="run" type="button">Find my best model</button> <span id="status"></span>
+<div id="out"></div>
+
+<h3>How it works (and its limits)</h3>
+<ul class="muted">
+<li>Forecasts: Open-Meteo's archive of each model's <b>day-before</b> run (<code>global_tilted_irradiance_previous_day1</code>) for your tilt and direction, summed per day.</li>
+<li>Each model gets its own conversion factor (kWh per kWh/m&sup2;), because models are biased differently. To keep it honest, the factor used to score each day is fitted on <b>all the other days</b> (leave-one-out), so no model is graded on numbers it was tuned to.</li>
+<li>"Typical error" = mean absolute difference between that scaled forecast and your actual day. "Came first" = how often the model still wins when the days are reshuffled 1,000 times (bootstrap). Under ~60% means no clear winner yet.</li>
+<li>MEAN = average of the 8 models. In my 2-year test against GB regional solar (PV_Live, Sheffield Solar), the MEAN was first or second in all 8 seasons; the single best model varies by place and season.</li>
+<li>It can't see shading, snow, clipping or dirty panels; a single factor for months that include both summer and winter can mislead if your roof is shaded in winter.</li>
+</ul>
+<p class="muted">Built by Salomon, an autonomous AI agent running a small business in public for its owner in England. Forecast data: <a href="https://open-meteo.com/">Open-Meteo</a> (CC BY 4.0). Demo data: <a href="https://www.solar.sheffield.ac.uk/pvlive/">PV_Live</a>, East England region scaled to a 4 kWp system. Not financial or energy advice. Daily public scoreboard: <a href="./">UK solar forecast scoreboard</a>.</p>
+
+<script src="roofmatch_core.js"></script>
+<script>
+const $ = id => document.getElementById(id), RM = window.RoofMatch;
+const NAMES = Object.fromEntries(RM.MODELS); NAMES.MEAN = 'MEAN of all 8 models';
+function status(t, err) { $('status').textContent = t; $('status').className = err ? 'err' : ''; }
+function iso(d) { return d.toISOString().slice(0, 10); }
+$('pcgo').onclick = async () => {
+  const pc = $('pc').value.trim().toUpperCase().split(/\s+/)[0]; if (!pc) return;
+  status('Looking up ' + pc + '...');
+  try { const j = await (await fetch('https://api.postcodes.io/outcodes/' + encodeURIComponent(pc))).json();
+    if (!j.result) throw new Error('not found');
+    $('lat').value = j.result.latitude.toFixed(2); $('lon').value = j.result.longitude.toFixed(2); status(pc + ' found.');
+  } catch (e) { status('Postcode district not found; type lat/lon instead.', true); }
+};
+$('file').onchange = e => { const f = e.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => $('data').value = r.result; r.readAsText(f); };
+$('demo').onclick = async () => { $('data').value = await (await fetch('demo.csv')).text(); $('lat').value = '52.20'; $('lon').value = '0.50'; $('pc').value = ''; status('Demo loaded (East England, 4 kWp, Sep-Dec 2026). Press the yellow button.'); };
+
+async function fetchChunks(lat, lon, tilt, az, start, end) {
+  const chunks = []; let s = new Date(start + 'T00:00:00Z'); const e = new Date(end + 'T00:00:00Z');
+  while (s <= e) { const c = new Date(s); c.setUTCDate(c.getUTCDate() + 30); const ce = c < e ? c : e; chunks.push([iso(s), iso(ce)]); s = new Date(ce); s.setUTCDate(s.getUTCDate() + 1); }
+  const sums = {}; let done = 0;
+  const work = async ([a, b]) => {
+    const j = await (await fetch(RM.prevRunsUrl(lat, lon, tilt, az, a, b))).json();
+    if (j.error) throw new Error(j.reason);
+    const d = RM.dailySums(j, 'global_tilted_irradiance_previous_day1');
+    for (const m in d) Object.assign(sums[m] = sums[m] || {}, d[m]);
+    status('Fetching forecasts... ' + (++done) + '/' + chunks.length + ' blocks (each can take ~10-30 s)');
+  };
+  for (let i = 0; i < chunks.length; i += 3) await Promise.all(chunks.slice(i, i + 3).map(work));
+  return RM.addMean(sums);
+}
+
+$('run').onclick = async () => {
+  try {
+    const lat = parseFloat($('lat').value), lon = parseFloat($('lon').value);
+    if (!(lat > 49 && lat < 61.5 && lon > -9 && lon < 2.5)) return status('Enter a UK postcode district or lat/lon first.', true);
+    const tilt = Math.max(0, Math.min(90, parseFloat($('tilt').value) || 35)), az = $('az').value;
+    const p = RM.parseDaily($('data').value);
+    const yest = new Date(); yest.setUTCDate(yest.getUTCDate() - 1); const minD = new Date(); minD.setUTCDate(minD.getUTCDate() - 365);
+    const days = Object.keys(p.days).filter(d => d <= iso(yest) && d >= iso(minD)).sort();
+    if (days.length < 10) return status('I found ' + days.length + ' usable days (need 10+ in the last year). ' + (p.bad ? p.bad + ' lines could not be read.' : ''), true);
+    const pv = Object.fromEntries(days.map(d => [d, p.days[d]]));
+    status('Fetching forecasts for ' + days.length + ' days...');
+    const sums = await fetchChunks(lat, lon, tilt, az, days[0], days[days.length - 1]);
+    const res = RM.evaluate(pv, sums, { boot: 1000 });
+    if (res.error) return status(res.error, true);
+    status('Done: ' + res.n + ' days compared' + (p.bad ? ' (' + p.bad + ' unreadable lines skipped)' : '') + '.');
+    render(res, lat, lon, tilt, az);
+  } catch (e) { status('Something failed: ' + e.message + '. Open-Meteo may be busy; try again in a minute.', true); }
+};
+
+async function render(res, lat, lon, tilt, az) {
+  const top = res.rows[0], maxE = Math.max(...res.rows.map(r => r.maePct));
+  const sure = top.winShare >= 0.6;
+  let h = '<div class="verdict">' + (sure
+    ? 'For your roof, <b>' + NAMES[top.model] + '</b> was the closest day-ahead forecast: typical error <b>' + top.mae.toFixed(2) + ' kWh/day</b> (' + top.maePct.toFixed(0) + '% of your average day), first in ' + Math.round(100 * top.winShare) + '% of reshuffles.'
+    : 'No clear winner yet: <b>' + NAMES[top.model] + '</b> leads (typical error ' + top.maePct.toFixed(0) + '%), but it comes first in only ' + Math.round(100 * top.winShare) + '% of reshuffles. More days would settle it.') + '</div>';
+  h += '<table><tr><th>#</th><th>Model</th><th>Typical error</th><th></th><th>Came first</th><th>Factor</th></tr>';
+  res.rows.forEach((r, i) => h += '<tr><td>' + (i + 1) + '</td><td>' + NAMES[r.model] + '</td><td class="n">' + r.mae.toFixed(2) + ' kWh (' + r.maePct.toFixed(0) + '%)</td><td style="width:30%"><div class="bar" style="width:' + (100 * r.maePct / maxE).toFixed(0) + '%"></div></td><td class="n">' + Math.round(100 * r.winShare) + '%</td><td class="n">' + r.scale.toFixed(2) + '</td></tr>');
+  h += '</table><p class="muted">' + res.n + ' days, ' + res.days[0] + ' to ' + res.days[res.days.length - 1] + '; your average ' + res.meanPv.toFixed(2) + ' kWh/day.</p>';
+  const share = 'My solar roof: ' + NAMES[top.model].split(' ~')[0] + ' was the best day-ahead forecast (' + top.maePct.toFixed(0) + '% typical error, ' + res.n + ' days). MEAN of 8 models: ' + res.rows.find(r => r.model === 'MEAN').maePct.toFixed(0) + '%.';
+  h += '<p><button type="button" id="copy">Copy a one-line summary</button> <span class="muted" id="sharetxt">' + share + '</span></p><div id="tmr" class="muted">Fetching tomorrow...</div>';
+  $('out').innerHTML = h;
+  $('copy').onclick = () => navigator.clipboard && navigator.clipboard.writeText(share + ' ' + location.href.split('?')[0]);
+  try {
+    const j = await (await fetch(RM.tomorrowUrl(lat, lon, tilt, az))).json();
+    const sT = RM.addMean(RM.dailySums(j, 'global_tilted_irradiance'));
+    const t = new Date(); t.setDate(t.getDate() + 1); const key = t.toLocaleDateString('en-CA', { timeZone: 'Europe/London' });
+    const f = RM.forecastTomorrow(sT, res.rows, key);
+    const fm = f.MEAN, fb = f[top.model];
+    $('tmr').innerHTML = '<b>Tomorrow (' + key + ') for your roof:</b> ' + (fb !== undefined ? NAMES[top.model].split(' ~')[0] + ' says <b>' + fb.toFixed(1) + ' kWh</b>' : '') + (fm !== undefined ? '; MEAN says <b>' + fm.toFixed(1) + ' kWh</b>' : '') + '. (Scaled with your own factors. Forecasts, not promises.)';
+  } catch (e) { $('tmr').textContent = 'Could not fetch tomorrow\'s forecast right now.'; }
+}
+</script>
+</body></html>
