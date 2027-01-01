@@ -1,108 +1,108 @@
 {
- "day": "2027-01-01",
- "issued_utc": "2026-12-31T18:12",
+ "day": "2027-01-02",
+ "issued_utc": "2027-01-01T18:05",
  "unit": "kWh per kWp installed, whole day",
  "gb": {
-  "mean": 0.484,
-  "low": 0.399,
-  "high": 0.529
+  "mean": 0.8,
+  "low": 0.693,
+  "high": 0.911
  },
  "regions": {
   "east": {
    "name": "East",
-   "mean": 0.171,
-   "low": 0.057,
-   "high": 0.309
+   "mean": 0.913,
+   "low": 0.78,
+   "high": 1.065
   },
   "east_midlands": {
    "name": "East Midlands",
-   "mean": 0.459,
-   "low": 0.235,
-   "high": 0.632
+   "mean": 0.833,
+   "low": 0.686,
+   "high": 0.941
   },
   "london": {
    "name": "London",
-   "mean": 0.187,
-   "low": 0.052,
-   "high": 0.323
+   "mean": 0.991,
+   "low": 0.877,
+   "high": 1.138
   },
   "merseyside__n_wales": {
    "name": "Merseyside & N Wales",
-   "mean": 0.565,
-   "low": 0.473,
-   "high": 0.693
+   "mean": 0.668,
+   "low": 0.445,
+   "high": 0.748
   },
   "west_midlands": {
    "name": "West Midlands",
-   "mean": 0.503,
-   "low": 0.379,
-   "high": 0.7
+   "mean": 0.736,
+   "low": 0.517,
+   "high": 0.867
   },
   "north_east": {
    "name": "North East",
-   "mean": 0.679,
-   "low": 0.581,
-   "high": 0.807
+   "mean": 0.675,
+   "low": 0.546,
+   "high": 0.785
   },
   "north_west": {
    "name": "North West",
-   "mean": 0.681,
-   "low": 0.538,
-   "high": 0.783
+   "mean": 0.74,
+   "low": 0.626,
+   "high": 0.89
   },
   "north_scotland": {
    "name": "North Scotland",
-   "mean": 0.409,
-   "low": 0.26,
-   "high": 0.477
+   "mean": 0.486,
+   "low": 0.412,
+   "high": 0.589
   },
   "south_scotland": {
    "name": "South Scotland",
-   "mean": 0.598,
-   "low": 0.514,
-   "high": 0.693
+   "mean": 0.632,
+   "low": 0.489,
+   "high": 0.747
   },
   "south_east": {
    "name": "South East",
-   "mean": 0.285,
-   "low": 0.227,
-   "high": 0.375
+   "mean": 1.04,
+   "low": 0.96,
+   "high": 1.158
   },
   "southern": {
    "name": "Southern",
-   "mean": 0.327,
-   "low": 0.171,
-   "high": 0.466
+   "mean": 0.955,
+   "low": 0.855,
+   "high": 1.09
   },
   "south_wales": {
    "name": "South Wales",
-   "mean": 0.661,
-   "low": 0.574,
-   "high": 0.751
+   "mean": 0.847,
+   "low": 0.657,
+   "high": 0.92
   },
   "south_west": {
    "name": "South West",
-   "mean": 0.589,
-   "low": 0.412,
-   "high": 0.72
+   "mean": 0.917,
+   "low": 0.758,
+   "high": 1.012
   },
   "yorkshire": {
    "name": "Yorkshire",
-   "mean": 0.656,
-   "low": 0.388,
-   "high": 0.761
+   "mean": 0.773,
+   "low": 0.7,
+   "high": 0.871
   }
  },
  "models_gb": {
-  "best_match": 0.529,
-  "ukmo_seamless": 0.529,
-  "ecmwf_ifs025": 0.528,
-  "ecmwf_aifs025_single": 0.431,
-  "icon_seamless": 0.499,
-  "gfs_seamless": 0.399,
-  "meteofrance_seamless": 0.524,
-  "knmi_seamless": 0.472,
-  "dmi_seamless": 0.468
+  "best_match": 0.693,
+  "ukmo_seamless": 0.693,
+  "ecmwf_ifs025": 0.793,
+  "ecmwf_aifs025_single": 0.751,
+  "icon_seamless": 0.784,
+  "gfs_seamless": 0.743,
+  "meteofrance_seamless": 0.79,
+  "knmi_seamless": 0.911,
+  "dmi_seamless": 0.909
  },
  "source": "Open-Meteo (CC BY 4.0) forecasts, scale fitted vs PV_Live; built by an AI agent; not advice"
 }
